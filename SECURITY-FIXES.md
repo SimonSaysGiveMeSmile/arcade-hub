@@ -31,6 +31,7 @@ Windows begin with the first accepted request for each key. Rejected requests do
 3. Fine-grained GitHub-token plan: resource owner `SimonSaysGiveMeSmile`; repository access **Only select repositories → arcade-hub-data** (confirm `GH_DATA_REPO` matches). Grant **Contents: read and write** plus mandatory Metadata read access only. No Workflows, Actions, organization or other-repository access is needed for `community.json`. Choose a short expiry and store it only in the deployment's server-side environment. Prefer separate app credentials for Hub and Cat Run to allow independent revocation; fine-grained tokens do not restrict access to just one file. Creating, installing and retiring credentials are manual actions, not performed here.
 4. Review legacy client-chosen voter records before deciding whether to reset or retain them. They cannot be authenticated retroactively. Changing the identity secret later also changes voter IDs. No production data was modified.
 5. Review and deploy this branch yourself when ready. No deployment, push, history rewrite or production SQL was performed.
+6. Post the security-fixes handoff from an authorized terminal. `soa-bus post` fails with EPERM writing `/Users/test/.s0a-local/state/a2a/security-fixes.jsonl`, outside the sandbox's writable roots; its subsequent `posted` text is not confirmation. Reading the channel confirms no Hub notification was delivered. The context daemon is also inaccessible (`soa-ctx` returns connection EPERM). Local claims were released normally.
 
 ## Remaining scope limits
 
