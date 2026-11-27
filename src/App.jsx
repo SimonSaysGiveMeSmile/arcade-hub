@@ -4,17 +4,6 @@ import { GAMES } from "./games.js";
 const gid = (g) => g.id || g.title;
 
 /* ── data layer ─────────────────────────────────────────────────── */
-function useClientId() {
-  const [id] = useState(() => {
-    try {
-      let v = localStorage.getItem("hubClient");
-      if (!v) { v = "u_" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("hubClient", v); }
-      return v;
-    } catch { return "anon"; }
-  });
-  return id;
-}
-
 function useHubData() {
   const [published, setPublished] = useState([]);
   const [ratings, setRatings] = useState({});
@@ -249,7 +238,6 @@ function AdminPanel() {
 
 /* ── app ────────────────────────────────────────────────────────── */
 export default function App() {
-  const clientId = useClientId();
   const { published, ratings, setRatings, reload } = useHubData();
   const [myVotes, setMyVotes] = useState(() => {
     try { return JSON.parse(localStorage.getItem("hubVotes") || "{}"); } catch { return {}; }
@@ -258,22 +246,18 @@ export default function App() {
   const isAdmin = typeof location !== "undefined" && location.hash === "#admin";
 
   const onRate = useCallback(async (id, stars) => {
-    setMyVotes((m) => { const n = { ...m, [id]: stars }; try { localStorage.setItem("hubVotes", JSON.stringify(n)); } catch {} return n; });
-    setRatings((r) => { // optimistic
-      const cur = r[id] || { avg: 0, count: 0 };
-      const had = myVotes[id] ? 1 : 0;
-      const count = cur.count + (had ? 0 : 1);
-      return { ...r, [id]: { avg: cur.avg || stars, count } };
-    });
     try {
       const res = await fetch("/api/rate", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ gameId: id, stars, clientId }),
+        body: JSON.stringify({ gameId: id, stars }),
       });
       const d = await res.json();
-      if (d.ok) setRatings((r) => ({ ...r, [id]: { avg: d.avg, count: d.count } }));
+      if (res.ok && d.ok) {
+        setMyVotes((m) => { const n = { ...m, [id]: stars }; try { localStorage.setItem("hubVotes", JSON.stringify(n)); } catch {} return n; });
+        setRatings((r) => ({ ...r, [id]: { avg: d.avg, count: d.count } }));
+      }
     } catch {}
-  }, [clientId, myVotes, setRatings]);
+  }, [setRatings]);
 
   const rateProps = { ratings, myVotes, onRate };
   const featured = GAMES.find((g) => g.featured) || GAMES[0];

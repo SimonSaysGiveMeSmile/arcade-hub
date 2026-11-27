@@ -1,9 +1,12 @@
 import { readStore, updateStore, json, readBody } from './_store.js';
+import { guardRequest } from './_security.js';
 
 // POST { key, action: 'list' | 'approve' | 'reject', id? }
 // Gated by ADMIN_KEY — this is how submissions get published (review queue).
 export default async function handler(req, res) {
   if (req.method !== 'POST') return json(res, 405, { error: 'method' });
+  // Throttle failed authentication attempts as well as authenticated writes.
+  if (!await guardRequest(req, res, 'admin')) return;
   let body;
   try { body = await readBody(req); } catch { return json(res, 400, { error: 'bad_json' }); }
 

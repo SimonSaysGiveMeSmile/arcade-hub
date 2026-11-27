@@ -5,6 +5,7 @@
   "type": "module",
   "description": "The Arcade — a React + Vite portal linking all my browser games.",
   "scripts": {
+    "test": "node tools/test.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"

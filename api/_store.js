@@ -76,9 +76,23 @@ export function json(res, code, body) {
 }
 
 export async function readBody(req) {
-  if (req.body) return typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
-  const chunks = [];
-  for await (const c of req) chunks.push(c);
-  const raw = Buffer.concat(chunks).toString('utf8');
-  return raw ? JSON.parse(raw) : {};
+  let body;
+  if (req.body !== undefined) {
+    const raw = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+    if (Buffer.byteLength(raw) > 4096) throw new Error('body_size');
+    body = JSON.parse(raw);
+  } else {
+    const chunks = [];
+    let bytes = 0;
+    for await (const chunk of req) {
+      const data = Buffer.from(chunk);
+      bytes += data.length;
+      if (bytes > 4096) throw new Error('body_size');
+      chunks.push(data);
+    }
+    const raw = Buffer.concat(chunks).toString('utf8');
+    body = raw ? JSON.parse(raw) : {};
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('body_type');
+  return body;
 }

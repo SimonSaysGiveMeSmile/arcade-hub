@@ -1,10 +1,12 @@
 import { updateStore, json, readBody } from './_store.js';
+import { guardRequest } from './_security.js';
 
 // POST { url } — the "overarching agent":
 //   fetch the page → pull title/icon/OG-image/text → LLM writes a short
 //   description + tags + a safety verdict → queue into `pending` for review.
 export default async function handler(req, res) {
   if (req.method !== 'POST') return json(res, 405, { error: 'method' });
+  if (!await guardRequest(req, res, 'submit')) return;
   let body;
   try { body = await readBody(req); } catch { return json(res, 400, { error: 'bad_json' }); }
 
